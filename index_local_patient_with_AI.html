@@ -601,22 +601,6 @@
             gap: 10px;
         }
         
-        .file-input-wrapper {
-            position: relative;
-            overflow: hidden;
-            display: inline-block;
-        }
-        
-        .file-input-wrapper input[type=file] {
-            position: absolute;
-            left: 0;
-            top: 0;
-            opacity: 0;
-            cursor: pointer;
-            width: 100%;
-            height: 100%;
-        }
-        
         @media (max-width: 1024px) {
             .patient-content {
                 grid-template-columns: 1fr;
@@ -978,11 +962,7 @@
                 
                 <div class="export-section">
                     <button class="btn btn-success" id="export-btn">Export Results</button>
-                    <div class="file-input-wrapper">
-                        <button class="btn btn-primary">Import Results</button>
-                        <input type="file" id="import-file" accept=".json">
-                    </div>
-                    <button class="btn btn-primary" id="import-patient-btn">Import Patients</button>
+                    <button class="btn btn-secondary" id="export-click-log-btn">Export Click Log</button>
                     <button class="btn btn-danger" id="clear-cache-btn">Clear Cache</button>
                 </div>
             </div>
@@ -1050,33 +1030,33 @@
                         <div class="confidence-options">
                             <div class="confidence-row">
                                 <label class="confidence-option">
-                                    <input type="radio" name="confidence" value="1">
-                                    <span>1 Not confident</span>
+                                    <input type="radio" name="confidence" value="1" disabled>
+                                    <span>1 Very low</span>
                                 </label>
                             </div>
                             <div class="confidence-row">
                                 <label class="confidence-option">
-                                    <input type="radio" name="confidence" value="2">
-                                    <span>2 Low confidence</span>
+                                    <input type="radio" name="confidence" value="2" disabled>
+                                    <span>2 Low</span>
                                 </label>
                             </div>
                             
                             <div class="confidence-row">
                                 <label class="confidence-option">
-                                    <input type="radio" name="confidence" value="3">
-                                    <span>3 Moderately confident</span>
+                                    <input type="radio" name="confidence" value="3" disabled>
+                                    <span>3 Moderate</span>
                                 </label>
                             </div>
                             <div class="confidence-row">
                                 <label class="confidence-option">
-                                    <input type="radio" name="confidence" value="4">
-                                    <span>4 confident</span>
+                                    <input type="radio" name="confidence" value="4" disabled>
+                                    <span>4 High</span>
                                 </label>
                             </div>
                             <div class="confidence-row">
                                 <label class="confidence-option">
-                                    <input type="radio" name="confidence" value="5">
-                                    <span>5 Absolutely certain</span>
+                                    <input type="radio" name="confidence" value="5" disabled>
+                                    <span>5 Very high</span>
                                 </label>
                             </div>
                         </div>
@@ -1105,6 +1085,10 @@
         let filteredList = [];
         let currentIndex = 0;
         let diagnosisResults = {};
+        let clickLog = [];
+        let clickLogStorageWarning = false;
+        const CLICK_LOG_STORAGE_KEY = 'diagnosisClickLog';
+        const clickRecords = new WeakMap();
         let currentFilter = {
             status: 'all',
             diagnosis: 'all'
@@ -1153,7 +1137,7 @@
             loadDiagnosisFromStorage();
             await loadAiPredictionResults();
             
-            // Load the default patient dataset, with file selection as a fallback.
+            // Load the default patient dataset or use the embedded fallback.
             await loadPatientData();
         }
 
@@ -1180,54 +1164,6 @@
                 updateNavigation();
                 showPatient(currentIndex);
             }
-        }
-
-        // Fisher-Yates 
-        function shuffleArray(array) {
-            for (let i = array.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [array[i], array[j]] = [array[j], array[i]];
-            }
-            return array;
-        }
-
-        // FileSelection
-        function showFileSelect() {
-            const div = document.createElement('div');
-            div.innerHTML = `
-                <div style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;">
-                    <div style="background:white;padding:40px;border-radius:20px;max-width:500px;text-align:center;">
-                        <h2 style="margin-bottom:20px;">📁 Select Datasheet</h2>
-                        <p style="color:#666;margin-bottom:30px;">Failed to load data from the server. Please select a JSON file.</p>
-                        <input type="file" id="data-file-input" accept=".json" style="display:none;">
-                        <button class="btn btn-primary" onclick="document.getElementById('data-file-input').click()" style="padding:15px 40px;font-size:16px;">Select File</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(div);
-            
-            document.getElementById('data-file-input').addEventListener('change', function(e) {
-                const file = e.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        try {
-                            const data = JSON.parse(e.target.result);
-                            patientList = data.patient_list || [];
-                            // shuffleArray(patientList);
-                            filteredList = [...patientList];
-                            document.querySelector('div[style*="position:fixed"]').remove();
-                            updateStats();
-                            updateNavigation();
-                            showPatient(currentIndex);
-                            showToast('Data loaded successfully.', 'success');
-                        } catch (err) {
-                            showToast('Failed to parse file:' + err.message, 'error');
-                        }
-                    };
-                    reader.readAsText(file);
-                }
-            });
         }
 
         // load Diagnosis
@@ -1438,37 +1374,30 @@
             `;
         }
 
-        function shouldShowAiResult(patient, result, aiSample) {
-            if (!patient || !result || !aiSample) {
-                return false;
-            }
-            const hasDiagnosis = typeof result.diagnosis !== 'undefined' && result.diagnosis !== null && result.diagnosis !== '';
-            const hasConfidence = typeof result.confidence !== 'undefined' && result.confidence !== null && result.confidence !== '';
-            if (!hasDiagnosis || !hasConfidence) {
-                return false;
-            }
-            const hasLowConfidence = isLowConfidence(result.confidence);
-            const humanDiagnosis = typeof result.diagnosis === 'string'
-                ? { benign: 0, borderline: 1, malignant: 2 }[result.diagnosis]
-                : result.diagnosis;
-            const isDifferentFromAi = humanDiagnosis !== aiSample.pred_label;
-            return hasLowConfidence || isDifferentFromAi;
-        }
-
-        function maybeShowAiResultModal(patient) {
-            const result = diagnosisResults[patient.patient_id];
+        function maybeShowAiResultModal(patient, action, value, event) {
             const aiSample = findAiPredictionForPatient(patient);
-            if (!shouldShowAiResult(patient, result, aiSample)) {
-                return;
-            }
+            const aiDiagnosis = aiSample?.pred_label == null
+                ? null
+                : DIAGNOSIS_CLASS_NAMES[aiSample.pred_label] || null;
+            const reason = action === 'diagnosis' ? 'diagnostic_disagreement' : 'low_confidence';
+            const shouldShow = Boolean(aiDiagnosis) && (action === 'diagnosis'
+                ? value !== aiDiagnosis
+                : isLowConfidence(value));
 
-            showAiResultModal(patient, aiSample);
+            if (shouldShow) {
+                showAiResultModal(patient, aiSample);
+            }
+            const record = clickRecords.get(event);
+            if (record) {
+                record.ai_prediction = aiDiagnosis;
+                record.ai_display_shown = shouldShow;
+                record.trigger_reason = shouldShow ? reason : null;
+                saveClickLog();
+            }
         }
 
         function showAiResultModal(patient, aiSample) {
             const modal = document.getElementById('ai-result-modal');
-            const title = document.getElementById('ai-result-title');
-            const meta = document.getElementById('ai-result-meta');
             const prediction = document.getElementById('ai-prediction-panel');
             const bPanel = document.getElementById('ai-b-panel');
             const pwPanel = document.getElementById('ai-pw-panel');
@@ -1549,12 +1478,6 @@
                     card.appendChild(emptyState);
                 };
             });
-        }
-        
-        // 获取当前选择的自信程度
-        function getCurrentConfidence() {
-            const selected = document.querySelector('input[name="confidence"]:checked');
-            return selected ? selected.value : null;
         }
         
         // 设置自信程度
@@ -1742,17 +1665,20 @@
 
         // 更新诊断显示
         function updateDiagnosisDisplay(patient) {
-            const sampleId = patient.patient_id;
+            const sampleId = patient?.patient_id;
             const result = diagnosisResults[sampleId];
             const statusEl = document.getElementById('diagnosis-status');
             const labelContainer = document.getElementById('diagnosis-label-container');
             const btns = document.querySelectorAll('.diagnosis-btn');
-            const confidenceSection = document.getElementById('confidence-section');
-            const evidenceSection = document.getElementById('evidence-section');
+            const hasDiagnosis = Boolean(result?.diagnosis);
+            clearConfidenceUI();
+            document.querySelectorAll('input[name="confidence"]').forEach(radio => {
+                radio.disabled = !hasDiagnosis;
+            });
             
             btns.forEach(btn => btn.classList.remove('selected'));
             
-            if (result) {
+            if (hasDiagnosis) {
                 statusEl.textContent = '✓ Diagnosed';
                 statusEl.className = 'diagnosis-status diagnosed';
                 
@@ -1767,18 +1693,11 @@
                     labelContainer.innerHTML = '<span class="diagnosis-label malignant">Malignant</span>';
                 }
                 
-                // 显示自信程度和诊断依据区域
-                confidenceSection.style.display = 'block';
-                evidenceSection.style.display = 'block';
-                
-                // 设置自信程度
-                if (result.confidence) {
+                if (result.confidence != null) {
                     setConfidence(result.confidence);
                     updateConfidenceUI();
-                } else {
-                    clearConfidenceUI();
                 }
-                
+
                 // 设置诊断依据排序(默认不选择)
                 if (result.evidenceOrder) {
                     selectedEvidence = result.evidenceOrder;
@@ -1787,6 +1706,7 @@
                     selectedEvidence=[];
                 }
             } else {
+                selectedEvidence = [];
                 statusEl.textContent = '⏳ Pending Diagnosis';
                 statusEl.className = 'diagnosis-status pending';
                 labelContainer.innerHTML = '';
@@ -1819,7 +1739,7 @@
         }
 
         // 设置Diagnosis
-        function setDiagnosis(diagnosis) {
+        function setDiagnosis(diagnosis, event) {
             if (filteredList.length === 0) return;
             
             const patient = filteredList[currentIndex];
@@ -1829,11 +1749,12 @@
             else diagnosisLabel = 'Malignant';
             
             // 获取当前的自信程度和诊断依据排序
-            const confidence = getCurrentConfidence();
+            const previousResult = diagnosisResults[patient.patient_id];
             diagnosisResults[patient.patient_id] = {
+                ...previousResult,
                 diagnosis: diagnosis,
                 diagnosisLabel: diagnosisLabel,
-                confidence: confidence,
+                confidence: previousResult?.confidence ?? null,
                 timestamp: new Date().toISOString(),
                 patient_id: patient.patient_id,
                 age: patient.age,
@@ -1843,7 +1764,7 @@
             saveDiagnosisToStorage();
             updateDiagnosisDisplay(patient);
             updateStats();
-            maybeShowAiResultModal(patient);
+            maybeShowAiResultModal(patient, 'diagnosis', diagnosis, event);
             
             showToast(`Annotated as ${diagnosisLabel}`, 'success');
         }
@@ -1869,27 +1790,66 @@
             showToast('Export successful.', 'success');
         }
 
-        // Import Results
-        function importResults(file) {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const results = JSON.parse(e.target.result);
-                    results.forEach(r => {
-                        const sampleId = r.patient_id;
-                        if (sampleId) {
-                            diagnosisResults[sampleId] = r;
-                        }
-                    });
-                    saveDiagnosisToStorage();
-                    updateStats();
-                    showPatient(currentIndex);
-                    showToast('Import Successful.', 'success');
-                } catch (err) {
-                    showToast('Failed to import: ' + err.message, 'error');
+        function loadClickLog() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(CLICK_LOG_STORAGE_KEY) || '[]');
+                if (Array.isArray(saved)) clickLog = saved;
+            } catch (error) {
+                console.warn('Unable to read the click log:', error);
+            }
+        }
+
+        function saveClickLog() {
+            try {
+                localStorage.setItem(CLICK_LOG_STORAGE_KEY, JSON.stringify(clickLog));
+            } catch (error) {
+                if (!clickLogStorageWarning) {
+                    clickLogStorageWarning = true;
+                    showToast('Click log is held in memory. Export it before closing this page.', 'error');
+                    console.warn('Unable to save the click log:', error);
                 }
+            }
+        }
+
+        function recordClick(event) {
+            const target = event.target;
+            if (!(target instanceof Element)) return;
+            // Clicking a radio label forwards a click to its input. Record the input once.
+            if (target.closest('label.confidence-option') && !target.matches('input[name="confidence"]')) return;
+
+            const control = target.closest('button, input, select, [id]') || target;
+            const patientId = filteredList[currentIndex]?.patient_id ?? null;
+            const result = patientId === null ? null : diagnosisResults[patientId];
+            const action = control.dataset.diagnosis ? 'diagnosis'
+                : control.matches('input[name="confidence"]') ? 'confidence'
+                : 'click';
+            const record = {
+                sequence: clickLog.length + 1,
+                timestamp: new Date().toISOString(),
+                patient_id: patientId,
+                action: action,
+                target: control.id || control.name || control.tagName.toLowerCase(),
+                value: control.dataset.diagnosis ?? control.dataset.filter ?? control.value ?? null,
+                diagnosis_before: result?.diagnosis ?? null,
+                confidence_before: result?.confidence ?? null,
+                ai_prediction: null,
+                ai_display_shown: false,
+                trigger_reason: null
             };
-            reader.readAsText(file);
+            clickLog.push(record);
+            clickRecords.set(event, record);
+            saveClickLog();
+        }
+
+        function exportClickLog() {
+            const blob = new Blob([JSON.stringify(clickLog, null, 2)], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'diagnosis_click_log_' + new Date().toISOString().split('T')[0] + '.json';
+            link.click();
+            URL.revokeObjectURL(url);
+            showToast('Click log exported.', 'success');
         }
 
         // 显示提示
@@ -1931,6 +1891,8 @@
             updateStats();
             if (filteredList.length > 0) {
                 showPatient(0);
+            } else {
+                updateDiagnosisDisplay(null);
             }
         }
                         
@@ -1972,29 +1934,26 @@
                         
         // 事件绑定
         document.addEventListener('DOMContentLoaded', function() {
+            loadClickLog();
+            document.addEventListener('click', recordClick, true);
             init();
-                            
-            // 自信程度选择事件
+
             document.querySelectorAll('input[name="confidence"]').forEach(radio => {
-                radio.addEventListener('change', function() {
+                radio.addEventListener('click', function(event) {
+                    const patient = filteredList[currentIndex];
+                    const result = patient && diagnosisResults[patient.patient_id];
+                    if (!result?.diagnosis) return;
+                    result.confidence = this.value;
                     updateConfidenceUI();
-                    // 如果已有诊断，更新Diagnosis
-                    if (filteredList.length > 0) {
-                        const patient = filteredList[currentIndex];
-                        const sampleId = patient.patient_id;
-                        if (diagnosisResults[sampleId]) {
-                            diagnosisResults[sampleId].confidence = this.value;
-                            saveDiagnosisToStorage();
-                            maybeShowAiResultModal(patient);
-                        }
-                    }
+                    saveDiagnosisToStorage();
+                    maybeShowAiResultModal(patient, 'confidence', this.value, event);
                 });
             });
-                            
+
             // 诊断按钮
             document.querySelectorAll('.diagnosis-btn').forEach(btn => {
-                btn.addEventListener('click', function() {
-                    setDiagnosis(this.dataset.diagnosis);
+                btn.addEventListener('click', function(event) {
+                    setDiagnosis(this.dataset.diagnosis, event);
                 });
             });
                             
@@ -2017,6 +1976,7 @@
                             
             // 导出按钮
             document.getElementById('export-btn').addEventListener('click', exportResults);
+            document.getElementById('export-click-log-btn').addEventListener('click', exportClickLog);
                             
             // Clear Cache按钮
             document.getElementById('clear-cache-btn').addEventListener('click', function() {
@@ -2026,13 +1986,6 @@
                     updateStats();
                     showPatient(currentIndex);
                     showToast('Diagnosis cache cleared.', 'success');
-                }
-            });
-                            
-            // 导入文件
-            document.getElementById('import-file').addEventListener('change', function(e) {
-                if (e.target.files[0]) {
-                    importResults(e.target.files[0]);
                 }
             });
                             
@@ -2099,10 +2052,6 @@
                 }
             });
             
-            // Import Patients
-            document.getElementById("import-patient-btn").addEventListener("click", function() {
-                showFileSelect();
-            });
         });
     </script>
     
