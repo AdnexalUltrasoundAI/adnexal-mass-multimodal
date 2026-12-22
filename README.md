@@ -29,7 +29,7 @@ The reference diagnoses and AI predictions are listed below. To try the interfac
 
 | Case ID     | Age (years) | Menopausal status | CA125 | Ultrasound findings                                                     | Reference diagnosis and standard                           | AI prediction       |
 | ----------- | ----------: | ----------------- | ----: | ----------------------------------------------------------------------- | -------------------------------------------------------- | ------------------- |
-| `02-1-0157` |          31 | Premenopausal     |  48.7 | Benign teratoma with a dough-ball sign                                  | Benign teratoma (expert assessment)               | Benign (99.89%)     |
+| `02-1-0130` |          36 | Premenopausal     |  5.6 | Benign teratoma with a dough-ball sign                                  | Benign teratoma (expert assessment)               | Benign (99.99%)     |
 | `02-R-0613` |          33 | Premenopausal     |   6.1 | Unilocular cyst with a solid component ≥3 mm in height                  | Borderline serous papillary cystadenoma (pathology result) | Borderline (95.04%) |
 | `02-R-0643` |          49 | Premenopausal     |   557 | Solid or predominantly solid mass (>80% solid) with an irregular margin | High-grade serous carcinoma (pathology result)             | Malignant (97.23%)  |
 
