@@ -1,0 +1,63 @@
+{
+  "metainfo": {
+    "tasks": [
+      "lesion",
+      "pw",
+      "malignancy",
+      "us_diag"
+    ]
+  },
+  "patient_list": [
+    {
+      "b_image_path": [
+        "US/02-1-0130/DICOM_20240123_100925_3.png"
+      ],
+      "pw_image_path": [
+        "US/02-1-0130/DICOM_20240123_100925_4.png"
+      ],
+      "age": 36,
+      "menopause": 0,
+      "ca125": 5.6,
+      "gt_label": {
+        "pw": -1,
+        "malignancy": 0,
+        "us_diag": 9
+      },
+      "patient_id": "02-1-0130"
+    },
+    {
+      "b_image_path": [
+        "US/02-R-0613/1.2.826.0.1.3680043.2.461.15106592.4069580789.png"
+      ],
+      "pw_image_path": [
+        "US/02-R-0613/1.2.826.0.1.3680043.2.461.15106592.2651627979.png"
+      ],
+      "age": 33,
+      "menopause": 0,
+      "ca125": 6.1,
+      "gt_label": {
+        "pw": -1,
+        "malignancy": 1,
+        "us_diag": 4
+      },
+      "patient_id": "02-R-0613"
+    },
+    {
+      "b_image_path": [
+        "US/02-R-0643/1.2.826.0.1.3680043.2.461.15149589.2030174023.png"
+      ],
+      "pw_image_path": [
+        "US/02-R-0643/1.2.826.0.1.3680043.2.461.15149589.4137883831.png"
+      ],
+      "age": 49,
+      "menopause": 0,
+      "ca125": 557.0,
+      "gt_label": {
+        "pw": -1,
+        "malignancy": 2,
+        "us_diag": 7
+      },
+      "patient_id": "02-R-0643"
+    }
+  ]
+}
